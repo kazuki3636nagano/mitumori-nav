@@ -215,10 +215,10 @@
       <input type="number" id="count" min="1" step="1" value="1">
     </label>
     <label class="field" style="margin-top:6px;">
-      <span class="lab">価格帯 <span class="hint">（会員＝12ヶ月契約等のリテンション）</span></span>
+      <span class="lab">価格帯 <span class="hint">（加盟＝ママmatch加盟。長期契約は別途調整）</span></span>
       <select id="memberFlag">
-        <option value="non">非会員価格</option>
-        <option value="member">会員価格</option>
+        <option value="non">非加盟価格</option>
+        <option value="member">加盟価格（ママmatch）</option>
       </select>
     </label>
   </div>
@@ -253,16 +253,17 @@
 (function () {
   "use strict";
 
-  // ---- 価格表（非会員レンジ）。tier 0..4 ----
+  // ---- 価格表（非加盟レンジ）。tier 0..4 ----
+  // v1.2: 実回答に再フィット（4点=KAIDEMEE¥10,000 / 8点=mogumo・ダイニチ¥30,000 をアンカーに補間）。
+  // 精度は「価格実績.md」＋ scripts/recalc-tiers.mjs で継続的に上げていく（→ 更新ループ.md）。
   var NON_TABLE = [
-    [3000, 5000],    // tier0  0-1点 低
-    [5000, 10000],   // tier1  2-3点 中
-    [15000, 20000],  // tier2  4-5点 中の上
-    [20000, 28000],  // tier3  6-7点 高
-    [30000, 35000]   // tier4  8+点 最上位
+    [3000, 5000],    // tier0  0-1点 低（写真・シンプル）※長期契約は¥1,000〜2,000まで別途調整
+    [6000, 10000],   // tier1  2-3点 中
+    [10000, 15000],  // tier2  4-5点 中の上（KAIDEMEE 4点=¥10,000）
+    [20000, 25000],  // tier3  6-7点 高
+    [30000, 35000]   // tier4  8+点 最上位（mogumo・ダイニチ=¥30,000）
   ];
   var TIER_LABEL = ["低", "中", "中の上", "高", "最上位"];
-  var MEMBER_FLOOR = 3000;
 
   // ログ送信先（GAS Web App のURL）。空のままなら送信しない＝既定は外部依存なし。
   // 運用時は gas/見積もりログ.gs をデプロイして得たURLをここに貼る（→ 更新ループ.md §5）。
@@ -276,9 +277,9 @@
     if (s <= 7) return 3;
     return 4;
   }
-  // 会員価格 = max(round(非会員/2), フロア¥3,000)
+  // 加盟価格 = 非加盟の約半額（v1.2でフロア撤廃。長期契約はリテンションで¥1,000〜2,000まで別途調整）
   function memberPrice(non) {
-    return Math.max(Math.round(non / 2), MEMBER_FLOOR);
+    return Math.round(non / 2);
   }
   function yen(n) { return "¥" + n.toLocaleString("ja-JP"); }
 
@@ -320,8 +321,8 @@
 
   // 実績アンカー（型A 点数 → 近い案件）
   var ANCHORS = {
-    8: "mogumo（非会員¥30,000/会員¥15,000）・ダイニチGD-28A（¥30,000〜35,000）が同点。",
-    4: "KAIDEMEE（化粧品・薬機／非会員¥18,000〜20,000・要確認）が近い。"
+    8: "mogumo・ダイニチ（非加盟¥30,000/加盟¥15,000・リール+構成+二次利用+コンプラ）が同点。",
+    4: "KAIDEMEE（化粧品・薬機／非加盟¥10,000・加盟¥5,000）が近い。"
   };
 
   function el(id) { return document.getElementById(id); }
@@ -400,7 +401,7 @@
       result.isMember = isMember;
       result.totalLo = lo * count;
       result.totalHi = hi * count;
-      result.priceLabel = isMember ? "会員価格" : "非会員価格";
+      result.priceLabel = isMember ? "加盟価格" : "非加盟価格";
       result.anchor = ANCHORS[score] || "";
     }
 
@@ -434,7 +435,7 @@
       html += '<div class="total-box"><div class="plabel">合計レンジ（税別）</div>'
             + '<div class="pval">' + yen(r.totalLo) + '〜' + yen(r.totalHi) + '</div></div>';
       if (r.isMember) {
-        html += '<p class="meta">会員価格＝max(非会員の約50%, 報酬フロア ' + yen(MEMBER_FLOOR) + ')。フォロワー単価では測らない。</p>';
+        html += '<p class="meta">加盟価格＝非加盟の約半額。長期契約（12ヶ月等）はリテンションで¥1,000〜2,000まで別途調整。フォロワー単価では測らない。</p>';
       }
     }
 
