@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>見積もりナビ v1.1 ／ 日本マタニティフード協会</title>
+<style>
+  :root {
+    --teal: #1E6E66;
+    --teal-dark: #16544D;
+    --teal-light: #E7F1EF;
+    --amber: #9C6A12;
+    --amber-light: #FBF1DD;
+    --hardstop: #B23A30;
+    --hardstop-light: #F7E3E1;
+    --ink: #1F2A28;
+    --muted: #5C6B68;
+    --line: #D7E0DE;
+    --bg: #F4F7F6;
+    --card: #FFFFFF;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN",
+                 "Noto Sans JP", "Yu Gothic", Meiryo, sans-serif;
+    color: var(--ink);
+    background: var(--bg);
+    line-height: 1.6;
+    -webkit-text-size-adjust: 100%;
+  }
+  .wrap { max-width: 720px; margin: 0 auto; padding: 16px 16px 64px; }
+  header.app {
+    background: var(--teal);
+    color: #fff;
+    padding: 20px 16px;
+    border-radius: 0 0 14px 14px;
+    margin: 0 -16px 20px;
+  }
+  header.app h1 { margin: 0; font-size: 19px; letter-spacing: .02em; }
+  header.app p { margin: 4px 0 0; font-size: 13px; opacity: .9; }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 16px;
+    margin-bottom: 16px;
+  }
+  .card h2 {
+    font-size: 14px;
+    margin: 0 0 12px;
+    color: var(--teal-dark);
+    letter-spacing: .03em;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .card h2 .num {
+    background: var(--teal);
+    color: #fff;
+    width: 22px; height: 22px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center; justify-content: center;
+    font-size: 12px; font-weight: 700;
+    flex: 0 0 auto;
+  }
+  label.field { display: block; margin-bottom: 14px; }
+  label.field:last-child { margin-bottom: 0; }
+  label.field > .lab {
+    display: block;
+    font-size: 13px;
+    font-weight: 600;
+    margin-bottom: 6px;
+    color: var(--ink);
+  }
+  label.field .hint { font-weight: 400; color: var(--muted); font-size: 12px; }
+  select, input[type="number"] {
+    width: 100%;
+    padding: 10px 12px;
+    font-size: 15px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: #fff;
+    color: var(--ink);
+    appearance: none;
+  }
+  select:focus, input:focus { outline: 2px solid var(--teal); border-color: var(--teal); }
+  .checks { display: grid; gap: 8px; }
+  .checks label {
+    display: flex; gap: 10px; align-items: flex-start;
+    font-size: 13px; padding: 8px 10px;
+    border: 1px solid var(--line); border-radius: 8px; cursor: pointer;
+  }
+  .checks input { margin-top: 3px; flex: 0 0 auto; }
+  .hidden { display: none !important; }
+
+  /* result */
+  #result .verdict {
+    border-radius: 10px; padding: 14px; margin-bottom: 14px;
+    font-weight: 700; font-size: 15px;
+    display: flex; gap: 10px; align-items: center;
+  }
+  .verdict.ok { background: var(--teal-light); color: var(--teal-dark); }
+  .verdict.escalate { background: var(--amber-light); color: var(--amber); }
+  .verdict.stop { background: var(--hardstop-light); color: var(--hardstop); }
+  .verdict .ico { font-size: 20px; }
+
+  .price-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+  .price-box { border: 1px solid var(--line); border-radius: 10px; padding: 12px; text-align: center; }
+  .price-box .plabel { font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+  .price-box .pval {
+    font-size: 19px; font-weight: 700; color: var(--teal-dark);
+    font-variant-numeric: tabular-nums;
+  }
+  .price-box .punit { font-size: 12px; color: var(--muted); }
+  .price-box.member { background: var(--teal-light); }
+  .total-box {
+    border: 1px dashed var(--teal); border-radius: 10px; padding: 12px;
+    text-align: center; margin-bottom: 12px; background: #fff;
+  }
+  .total-box .plabel { font-size: 12px; color: var(--muted); }
+  .total-box .pval {
+    font-size: 22px; font-weight: 800; color: var(--teal-dark);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .meta { font-size: 13px; color: var(--muted); }
+  .meta b { color: var(--ink); }
+  ul.reasons { margin: 8px 0 0; padding-left: 18px; font-size: 13px; }
+  ul.reasons li { margin-bottom: 4px; }
+
+  .guidance {
+    background: var(--amber-light); border: 1px solid #E7CE9A;
+    border-radius: 10px; padding: 12px; margin-top: 12px; font-size: 13px;
+  }
+  .guidance h3 { margin: 0 0 6px; font-size: 13px; color: var(--amber); }
+  .guidance ul { margin: 4px 0 0; padding-left: 18px; }
+  .guidance li { margin-bottom: 3px; }
+
+  textarea {
+    width: 100%; min-height: 150px; font-size: 13px; padding: 12px;
+    border: 1px solid var(--line); border-radius: 8px; resize: vertical;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    line-height: 1.5; color: var(--ink); background: #FAFCFB;
+  }
+  button.copy {
+    margin-top: 10px; width: 100%; padding: 12px;
+    background: var(--teal); color: #fff; border: none; border-radius: 8px;
+    font-size: 15px; font-weight: 700; cursor: pointer;
+  }
+  button.copy:active { background: var(--teal-dark); }
+  .anchor-note { font-size: 12px; color: var(--muted); margin-top: 10px; }
+  footer.app { text-align: center; font-size: 12px; color: var(--muted); margin-top: 24px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="app">
+    <h1>見積もりナビ <span style="opacity:.7;font-size:13px;">v1.1</span></h1>
+    <p>日本マタニティフード協会 ／ 価格はすべて税別</p>
+  </header>
+
+  <!-- 1. メニュー型 -->
+  <div class="card">
+    <h2><span class="num">1</span>メニュー型</h2>
+    <label class="field">
+      <span class="lab">この案件はどの型か？</span>
+      <select id="menuType">
+        <option value="A">A. モニター投稿（コンテンツ生成）</option>
+        <option value="B">B. 受託リサーチ・アンケート調査</option>
+        <option value="C">C. 獲得・CPA（会員登録など）</option>
+        <option value="E">E. 営業代行・販路開拓（B2B）</option>
+        <option value="D">D. 型に収まらない新案件</option>
+      </select>
+    </label>
+  </div>
+
+  <!-- 2. 型A: 4要素 -->
+  <div class="card" id="cardA">
+    <h2><span class="num">2</span>難易度4要素（投稿1本あたり）</h2>
+    <label class="field">
+      <span class="lab">リール動画</span>
+      <select id="reel">
+        <option value="0">なし（0）</option>
+        <option value="2">あり（+2）</option>
+      </select>
+    </label>
+    <label class="field">
+      <span class="lab">構成・台本の要望</span>
+      <select id="structure">
+        <option value="0">なし・事前確認のみ（0）</option>
+        <option value="1">軽い（+1）</option>
+        <option value="2">濃い（台本・複数ビート・クーポン等）（+2）</option>
+      </select>
+    </label>
+    <label class="field">
+      <span class="lab">二次利用</span>
+      <select id="secondary">
+        <option value="0">なし（0）</option>
+        <option value="2">素材二次利用（自社所有メディア）（+2）</option>
+        <option value="3">パートナーシップ・有償広告（+3）</option>
+      </select>
+    </label>
+    <label class="field">
+      <span class="lab">コンプラ感度</span>
+      <select id="compliance">
+        <option value="0">一般（0）</option>
+        <option value="1">食品・栄養・景表法（+1）</option>
+        <option value="9">重（化粧品・薬機・特保・乳幼児×アレルギー）＝自動エスカレ</option>
+      </select>
+    </label>
+    <label class="field">
+      <span class="lab">投稿本数 <span class="hint">（モニター人数 × 1人あたり本数）</span></span>
+      <input type="number" id="count" min="1" step="1" value="1">
+    </label>
+    <label class="field" style="margin-top:6px;">
+      <span class="lab">価格帯 <span class="hint">（会員＝12ヶ月契約等のリテンション）</span></span>
+      <select id="memberFlag">
+        <option value="non">非会員価格</option>
+        <option value="member">会員価格</option>
+      </select>
+    </label>
+  </div>
+
+  <!-- 3. 横断エスカレ -->
+  <div class="card">
+    <h2><span class="num">3</span>横断チェック（当てはまれば要・山本確認）</h2>
+    <div class="checks">
+      <label><input type="checkbox" id="chkGrant"> 助成金・補助金が絡む（費目縛り・実績要件・後払い）</label>
+      <label><input type="checkbox" id="chkSecondary"> 二次利用が無期限 or 前例レンジ外</label>
+      <label><input type="checkbox" id="chkChannel"> 商流が紹介／下請け／大手元請で条件未確定</label>
+      <label><input type="checkbox" id="chkPerf"> 成果報酬・CPA設計が必要</label>
+      <label><input type="checkbox" id="chkDiscount"> 最低ロット割れ・原価割れ・基準超の値引き要請</label>
+    </div>
+  </div>
+
+  <!-- 結果 -->
+  <div class="card" id="result"></div>
+
+  <!-- サマリー -->
+  <div class="card">
+    <h2><span class="num">4</span>コピー用サマリー</h2>
+    <textarea id="summary" readonly></textarea>
+    <button class="copy" id="copyBtn">サマリーをコピー</button>
+    <p class="anchor-note" id="anchorNote"></p>
+  </div>
+
+  <footer class="app">見積もりプレイブック v1.1 準拠 ／ 最終判断は §4 トリガー該当時に山本へ</footer>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  // ---- 価格表（非会員レンジ）。tier 0..4 ----
+  var NON_TABLE = [
+    [3000, 5000],    // tier0  0-1点 低
+    [5000, 10000],   // tier1  2-3点 中
+    [15000, 20000],  // tier2  4-5点 中の上
+    [20000, 28000],  // tier3  6-7点 高
+    [30000, 35000]   // tier4  8+点 最上位
+  ];
+  var TIER_LABEL = ["低", "中", "中の上", "高", "最上位"];
+  var MEMBER_FLOOR = 3000;
+
+  // ログ送信先（GAS Web App のURL）。空のままなら送信しない＝既定は外部依存なし。
+  // 運用時は gas/見積もりログ.gs をデプロイして得たURLをここに貼る（→ 更新ループ.md §5）。
+  var LOG_ENDPOINT = "";
+  var lastResult = null; // 直近の計算結果（コピー時のログ送信に使う）
+
+  function tierFromScore(s) {
+    if (s <= 1) return 0;
+    if (s <= 3) return 1;
+    if (s <= 5) return 2;
+    if (s <= 7) return 3;
+    return 4;
+  }
+  // 会員価格 = max(round(非会員/2), フロア¥3,000)
+  function memberPrice(non) {
+    return Math.max(Math.round(non / 2), MEMBER_FLOOR);
+  }
+  function yen(n) { return "¥" + n.toLocaleString("ja-JP"); }
+
+  // 型E ガイダンス（営業代行・販路開拓ハイブリッド）
+  var TYPE_GUIDANCE = {
+    B: {
+      title: "型B 受託リサーチ・アンケート調査",
+      lines: [
+        "費目積み上げのプロジェクト一括で見積もる（現場では出さない）。",
+        "費目：調査設計／リクルート・謝礼／実査オペ／データ処理／分析／レポート／PM・監修＋予備費。",
+        "助成金枠は「使い切る深さ」に設計し直す（水増しに見せない・実績報告要件を満たす）。"
+      ]
+    },
+    C: {
+      title: "型C 獲得・CPA",
+      lines: [
+        "固定（実費）＋成果報酬のハイブリッド。",
+        "固定（事前調査・体験投稿）でリスク回収＋本登録CPAで上振れ。",
+        "成果定義・トラッキング・商流（直／下請け／紹介料10〜20%）を先に握る。"
+      ]
+    },
+    E: {
+      title: "型E 営業代行・販路開拓（B2B）★v1.1新規",
+      lines: [
+        "固定（低め月額）＋成果報酬のハイブリッド必須。①月額単独／②商談単独／③成約単独は破綻するため不可。",
+        "① ベース月額（最低稼働＋関係維持）：¥100,000〜200,000/月",
+        "② 商談セット成果（適格商談1件）：¥20,000〜30,000/件",
+        "③ 導入決定成果（1店舗／チェーン）：¥50,000〜150,000/件 or 初回発注額の%",
+        "成約アトリビューション（紹介から○ヶ月以内の導入を成果とする等）を契約に明記。③単独は危険。"
+      ]
+    },
+    D: {
+      title: "型D 型に収まらない新案件",
+      lines: [
+        "既存型に収まらないため都度設計。山本が裁定し、結果をプレイブックの改訂履歴へ追記する。"
+      ]
+    }
+  };
+
+  // 実績アンカー（型A 点数 → 近い案件）
+  var ANCHORS = {
+    8: "mogumo（非会員¥30,000/会員¥15,000）・ダイニチGD-28A（¥30,000〜35,000）が同点。",
+    4: "KAIDEMEE（化粧品・薬機／非会員¥18,000〜20,000・要確認）が近い。"
+  };
+
+  function el(id) { return document.getElementById(id); }
+
+  function compute() {
+    var type = el("menuType").value;
+    var isA = (type === "A");
+    el("cardA").classList.toggle("hidden", !isA);
+
+    var reasons = [];
+    var escalate = false;
+
+    // --- 型による分岐 ---
+    if (!isA) {
+      escalate = true;
+      reasons.push("メニュー型が投稿以外（型" + type + "）→ 現場で最終価格を出さない。");
+    }
+
+    // --- 横断チェック ---
+    var checks = [
+      ["chkGrant", "助成金・補助金が絡む（費目縛り・実績要件・後払い）。"],
+      ["chkSecondary", "二次利用が無期限 or 前例レンジ外。"],
+      ["chkChannel", "商流が紹介／下請け／大手元請で条件未確定。"],
+      ["chkPerf", "成果報酬・CPA設計が必要。"],
+      ["chkDiscount", "最低ロット割れ・原価割れ・基準超の値引き要請。"]
+    ];
+    checks.forEach(function (c) {
+      if (el(c[0]).checked) { escalate = true; reasons.push(c[1]); }
+    });
+
+    // --- 型A 採点 ---
+    var result = {
+      type: type, escalate: escalate, reasons: reasons,
+      hasPrice: false
+    };
+
+    if (isA) {
+      var reel = +el("reel").value;
+      var structure = +el("structure").value;
+      var secondaryRaw = +el("secondary").value;
+      var compRaw = +el("compliance").value;
+      var heavy = (compRaw === 9);
+      var compScore = heavy ? 2 : compRaw; // 重は内部値9・点数換算2
+      var score = reel + structure + secondaryRaw + compScore;
+      var tier = tierFromScore(score);
+
+      var count = Math.max(1, parseInt(el("count").value, 10) || 1);
+      var isMember = (el("memberFlag").value === "member");
+
+      var nonRange = NON_TABLE[tier];
+      var lo, hi;
+      if (isMember) {
+        lo = memberPrice(nonRange[0]);
+        hi = memberPrice(nonRange[1]);
+      } else {
+        lo = nonRange[0];
+        hi = nonRange[1];
+      }
+
+      if (heavy) {
+        escalate = true;
+        reasons.push("コンプラが重（薬機・特保・乳幼児×アレルギー等）→ 自動エスカレ。");
+      }
+      if (score > 8) {
+        escalate = true;
+        reasons.push("難易度が最上位（8点）超 → 4要素で測れない可能性。");
+      }
+
+      result.escalate = escalate;
+      result.hasPrice = true;
+      result.score = score;
+      result.tier = tier;
+      result.tierLabel = TIER_LABEL[tier];
+      result.lo = lo; result.hi = hi;
+      result.count = count;
+      result.isMember = isMember;
+      result.totalLo = lo * count;
+      result.totalHi = hi * count;
+      result.priceLabel = isMember ? "会員価格" : "非会員価格";
+      result.anchor = ANCHORS[score] || "";
+    }
+
+    render(result);
+  }
+
+  function render(r) {
+    var box = el("result");
+    var html = "";
+
+    // verdict
+    if (r.escalate) {
+      html += '<div class="verdict escalate"><span class="ico">▲</span>要・山本確認（エスカレ）</div>';
+    } else {
+      html += '<div class="verdict ok"><span class="ico">●</span>現場で価格提示OK</div>';
+    }
+
+    // price (型A only)
+    if (r.hasPrice) {
+      html += '<div class="meta" style="margin-bottom:10px;">'
+            + '合計 <b>' + r.score + '点</b> ／ ティア「<b>' + r.tierLabel + '</b>」 ／ ' + r.priceLabel
+            + '</div>';
+      html += '<div class="price-grid">';
+      html += '<div class="price-box"><div class="plabel">1本あたり</div>'
+            + '<div class="pval">' + yen(r.lo) + '〜' + yen(r.hi) + '</div>'
+            + '<div class="punit">/本（税別）</div></div>';
+      html += '<div class="price-box member"><div class="plabel">本数</div>'
+            + '<div class="pval">' + r.count + '</div>'
+            + '<div class="punit">本</div></div>';
+      html += '</div>';
+      html += '<div class="total-box"><div class="plabel">合計レンジ（税別）</div>'
+            + '<div class="pval">' + yen(r.totalLo) + '〜' + yen(r.totalHi) + '</div></div>';
+      if (r.isMember) {
+        html += '<p class="meta">会員価格＝max(非会員の約50%, 報酬フロア ' + yen(MEMBER_FLOOR) + ')。フォロワー単価では測らない。</p>';
+      }
+    }
+
+    // reasons
+    if (r.reasons.length) {
+      html += '<div class="meta" style="margin-top:10px;"><b>エスカレ理由：</b></div>';
+      html += '<ul class="reasons">';
+      r.reasons.forEach(function (x) { html += '<li>' + x + '</li>'; });
+      html += '</ul>';
+    }
+
+    // type guidance
+    var g = TYPE_GUIDANCE[r.type];
+    if (g) {
+      html += '<div class="guidance"><h3>' + g.title + '</h3><ul>';
+      g.lines.forEach(function (x) { html += '<li>' + x + '</li>'; });
+      html += '</ul></div>';
+    }
+
+    box.innerHTML = html;
+    lastResult = r;
+
+    // anchor note
+    el("anchorNote").textContent = (r.hasPrice && r.anchor)
+      ? "近い実績：" + r.anchor : "";
+
+    el("summary").value = buildSummary(r);
+  }
+
+  function buildSummary(r) {
+    var L = [];
+    L.push("【見積もりサマリー】（税別 / 見積もりナビ v1.1）");
+    var typeNames = {
+      A: "A. モニター投稿", B: "B. 受託リサーチ・アンケート調査",
+      C: "C. 獲得・CPA", E: "E. 営業代行・販路開拓（B2B）",
+      D: "D. 型に収まらない新案件"
+    };
+    L.push("型：" + typeNames[r.type]);
+
+    if (r.hasPrice) {
+      L.push("難易度：" + r.score + "点（ティア「" + r.tierLabel + "」）");
+      L.push("価格帯：" + r.priceLabel);
+      L.push("単価：" + yen(r.lo) + "〜" + yen(r.hi) + " /本");
+      L.push("本数：" + r.count + "本");
+      L.push("合計：" + yen(r.totalLo) + "〜" + yen(r.totalHi));
+    }
+
+    L.push("判定：" + (r.escalate ? "要・山本確認（エスカレ）" : "現場で価格提示OK"));
+    if (r.reasons.length) {
+      L.push("エスカレ理由：");
+      r.reasons.forEach(function (x) { L.push("  - " + x); });
+    }
+    var g = TYPE_GUIDANCE[r.type];
+    if (g) {
+      L.push("設計メモ（" + g.title + "）：");
+      g.lines.forEach(function (x) { L.push("  - " + x); });
+    }
+    if (r.hasPrice && r.anchor) {
+      L.push("近い実績：" + r.anchor);
+    }
+    return L.join("\n");
+  }
+
+  // ログ送信（コピー＝この見積もりを使った、とみなして1件記録）。失敗は黙殺し業務を止めない。
+  function sendLog(r) {
+    if (!LOG_ENDPOINT || !r) return;
+    var p = {
+      ts: new Date().toISOString(),
+      type: r.type,
+      score: r.hasPrice ? r.score : "",
+      tier: r.hasPrice ? r.tierLabel : "",
+      priceLabel: r.hasPrice ? r.priceLabel : "",
+      unitLo: r.hasPrice ? r.lo : "", unitHi: r.hasPrice ? r.hi : "",
+      count: r.hasPrice ? r.count : "",
+      totalLo: r.hasPrice ? r.totalLo : "", totalHi: r.hasPrice ? r.totalHi : "",
+      escalate: r.escalate ? 1 : 0,
+      reasons: r.reasons.join(" / ")
+    };
+    try {
+      fetch(LOG_ENDPOINT, {
+        method: "POST",
+        mode: "no-cors",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify(p)
+      });
+    } catch (e) { /* ログ失敗は無視 */ }
+  }
+
+  // copy
+  el("copyBtn").addEventListener("click", function () {
+    var ta = el("summary");
+    ta.select();
+    ta.setSelectionRange(0, 99999);
+    sendLog(lastResult);
+    var done = function () {
+      var b = el("copyBtn");
+      var t = b.textContent;
+      b.textContent = "コピーしました ✓";
+      setTimeout(function () { b.textContent = t; }, 1500);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(ta.value).then(done, function () {
+        document.execCommand("copy"); done();
+      });
+    } else {
+      document.execCommand("copy"); done();
+    }
+  });
+
+  // 再計算：全 input/change を compute() に集約
+  document.addEventListener("input", compute);
+  document.addEventListener("change", compute);
+  compute();
+})();
+</script>
+</body>
+</html>
